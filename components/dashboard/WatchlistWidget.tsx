@@ -1,25 +1,49 @@
 import { prisma } from "../../src/lib/db/prisma";
+import AddWatchlist from "../AddWatchlist";
+import DeleteWatchlistButton from "../DeleteWatchlistButton";
 
 export default async function WatchlistWidget() {
   const stocks =
-    await prisma.watchlist.findMany();
+    await prisma.watchlist.findMany({
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
 
   return (
-    <div className="border rounded-lg p-6 h-full">
+    <div className="border rounded-lg p-6">
       <h2 className="text-2xl font-bold mb-4">
         Watchlist
       </h2>
 
-      <div className="space-y-2">
-        {stocks.map((stock) => (
-          <div
-            key={stock.id}
-            className="border-b pb-2"
-          >
-            {stock.symbol}
-          </div>
-        ))}
-      </div>
+      <AddWatchlist />
+
+      {stocks.length === 0 ? (
+        <p>No stocks in watchlist.</p>
+      ) : (
+        <div className="space-y-2">
+          {stocks.map((stock) => (
+            <div
+              key={stock.id}
+              className="flex justify-between border-b pb-2"
+            >
+              <div>
+  <div className="font-semibold">
+    {stock.symbol}
+  </div>
+
+  <div className="text-xs text-gray-400">
+    Added to watchlist
+  </div>
+</div>
+
+              <DeleteWatchlistButton
+  id={stock.id}
+/>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

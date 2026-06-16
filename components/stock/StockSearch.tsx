@@ -1,77 +1,112 @@
 "use client";
 
 import { useState } from "react";
-import StockCard from "./StockCard";
 
-type StockData = {
+type Stock = {
   symbol: string;
-  price: number;
-  change: number;
-  changePercent: number;
+  companyName: string;
+  industry: string;
+  sector: string;
+  description: string;
+  marketCap: string;
+  country: string;
 };
 
 export default function StockSearch() {
   const [symbol, setSymbol] = useState("");
-  const [stock, setStock] = useState<StockData | null>(null);
+  const [stock, setStock] = useState<Stock | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const handleSearch = async () => {
+  async function searchStock() {
     try {
       setLoading(true);
 
-      const res = await fetch(
-        `/api/stock-search?symbol=${symbol}`
+      const response = await fetch(
+        `/api/stock/${symbol}`
       );
 
-      if (!res.ok) {
-        throw new Error("Failed to fetch stock data");
-      }
-
-      const data: StockData = await res.json();
+      const data = await response.json();
 
       setStock(data);
-    } catch (err) {
-      console.error(err);
-      setStock(null);
+    } catch (error) {
+      console.error(error);
+      alert("Search failed");
     } finally {
       setLoading(false);
     }
-  };
+  }
+
+  async function addToWatchlist() {
+    try {
+      const userRes = await fetch("/api/users");
+
+      const users = await userRes.json();
+
+      const firstUser = users[0];
+
+      await fetch("/api/watchlist", {
+        method: "POST",
+        headers: {
+          "Content-Type":
+            "application/json",
+        },
+        body: JSON.stringify({
+          symbol: stock?.symbol,
+          userId: firstUser.id,
+        }),
+      });
+
+      alert("Added to watchlist");
+      location.reload();
+    } catch (error) {
+      console.error(error);
+    }
+  }
 
   return (
-    <>
-      <div className="flex gap-3 mb-5">
+    <div className="border p-6 rounded-lg">
+      <h2 className="text-2xl font-bold mb-4">
+        Stock Search
+      </h2>
+
+      <div className="flex gap-2">
         <input
-          type="text"
-          placeholder="TSLA"
           value={symbol}
           onChange={(e) =>
-            setSymbol(e.target.value.toUpperCase())
+            setSymbol(e.target.value)
           }
-          className="border px-4 py-2 rounded w-80 bg-gray-900 text-white"
+          placeholder="AAPL"
+          className="border px-3 py-2 text-black"
         />
 
         <button
-          onClick={handleSearch}
-          disabled={loading}
-          className="bg-blue-600 px-4 py-2 rounded disabled:opacity-50"
+          onClick={searchStock}
+          className="bg-green-600 px-4 py-2 rounded"
         >
-          {loading ? "Searching..." : "Search"}
+          {loading
+            ? "Searching..."
+            : "Search"}
         </button>
       </div>
 
-      {loading && (
-        <p>Loading stock data...</p>
-      )}
-
       {stock && (
-        <StockCard
-          symbol={stock.symbol}
-          price={stock.price.toString()}
-          change={stock.change.toString()}
-          changePercent={stock.changePercent.toString()}
-        />
+        <div className="mt-6 border p-4 rounded">
+          <h3 className="text-xl font-bold">
+            {stock.companyName}
+          </h3>
+
+          <p>{stock.symbol}</p>
+          <p>{stock.industry}</p>
+          <p>{stock.country}</p>
+
+          <button
+            onClick={addToWatchlist}
+            className="bg-blue-600 px-4 py-2 rounded mt-4"
+          >
+            Add To Watchlist
+          </button>
+        </div>
       )}
-    </>
+    </div>
   );
 }

@@ -22,9 +22,9 @@ export default async function StatsCards() {
       </div>
 
       <div className="border rounded-lg p-5">
-        <h3 className="text-gray-400">Users</h3>
+        <h3 className="text-gray-400">Stocks Tracked</h3>
         <p className="text-3xl font-bold">
-          {users}
+          {watchlists}
         </p>
       </div>
     </div>

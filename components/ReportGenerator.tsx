@@ -1,12 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function ReportGenerator() {
   const [symbol, setSymbol] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const router = useRouter();
+
   async function generateReport() {
+    if (!symbol.trim()) {
+      alert("Enter a stock symbol");
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -15,20 +23,29 @@ export default function ReportGenerator() {
         {
           method: "POST",
           headers: {
-            "Content-Type":
-              "application/json",
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            symbol,
+            symbol: symbol.toUpperCase(),
           }),
         }
       );
 
       const data = await response.json();
 
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Failed to generate report"
+        );
+      }
+
       alert(
         `Report Generated for ${data.symbol}`
       );
+
+      setSymbol("");
+
+      router.refresh();
     } catch (error) {
       console.error(error);
       alert("Failed to generate report");
@@ -43,23 +60,26 @@ export default function ReportGenerator() {
         Generate AI Report
       </h2>
 
-      <input
-        value={symbol}
-        onChange={(e) =>
-          setSymbol(e.target.value)
-        }
-        placeholder="TSLA"
-        className="border px-3 py-2 text-black"
-      />
+      <div className="flex gap-3">
+        <input
+          value={symbol}
+          onChange={(e) =>
+            setSymbol(e.target.value)
+          }
+          placeholder="AAPL"
+          className="border px-3 py-2 rounded text-black"
+        />
 
-      <button
-        onClick={generateReport}
-        className="bg-blue-500 px-4 py-2 ml-2 rounded"
-      >
-        {loading
-          ? "Generating..."
-          : "Generate"}
-      </button>
+        <button
+          disabled={loading}
+          onClick={generateReport}
+          className="bg-blue-500 px-4 py-2 rounded"
+        >
+          {loading
+            ? "Generating..."
+            : "Generate"}
+        </button>
+      </div>
     </div>
   );
 }

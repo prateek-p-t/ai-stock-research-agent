@@ -6,8 +6,7 @@ export async function GET() {
   const users = await prisma.user.count();
 
   return Response.json({
-    reports,
-    watchlists,
-    users,
-  });
+  reports,
+  watchlists,
+});
 }
