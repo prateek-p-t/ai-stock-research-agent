@@ -1,7 +1,13 @@
 import { prisma } from "../../../src/lib/db/prisma";
 
 export async function GET() {
-  const users = await prisma.user.findMany();
+  const start = Date.now();
 
-  return Response.json(users);
+  await prisma.$queryRaw`SELECT 1`;
+
+  const end = Date.now();
+
+  return Response.json({
+    ms: end - start,
+  });
 }

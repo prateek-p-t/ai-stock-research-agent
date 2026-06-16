@@ -1,14 +1,8 @@
-async function getWatchlist() {
-  const res = await fetch(
-    "http://localhost:3000/api/watchlist",
-    { cache: "no-store" }
-  );
-
-  return res.json();
-}
+import { prisma } from "../../src/lib/db/prisma";
 
 export default async function WatchlistWidget() {
-  const stocks = await getWatchlist();
+  const stocks =
+    await prisma.watchlist.findMany();
 
   return (
     <div className="border rounded-lg p-6 h-full">
@@ -17,10 +11,7 @@ export default async function WatchlistWidget() {
       </h2>
 
       <div className="space-y-2">
-        {stocks.map((stock:{
-    id: string; 
-    symbol: string;
-        }) => (
+        {stocks.map((stock) => (
           <div
             key={stock.id}
             className="border-b pb-2"

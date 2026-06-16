@@ -1,16 +1,12 @@
-async function getReports() {
-  const res = await fetch(
-    "http://localhost:3000/api/reports",
-    {
-      cache: "no-store",
-    }
-  );
-
-  return res.json();
-}
+import { prisma } from "../../src/lib/db/prisma";
 
 export default async function RecentReports() {
-  const reports = await getReports();
+  const reports = await prisma.report.findMany({
+    orderBy: {
+      createdAt: "desc",
+    },
+    take: 5,
+  });
 
   return (
     <div className="border rounded-lg p-6">
@@ -19,27 +15,21 @@ export default async function RecentReports() {
       </h2>
 
       <div className="space-y-3">
-        {reports.slice(0, 5).map((report: {
-    id: string;
-    symbol: string;
-    summary: string;
-    createdAt: string;
-        }) => (
+        {reports.map((report) => (
           <div
-            
-  key={report.id}
-  className="border-b pb-3"
->
-  <div className="font-bold">
-    {report.symbol}
-  </div>
+            key={report.id}
+            className="border-b pb-3"
+          >
+            <div className="font-bold">
+              {report.symbol}
+            </div>
 
-  <div className="text-sm text-gray-400">
-    {new Date(
-      report.createdAt
-    ).toLocaleDateString()}
-  </div>
-</div>
+            <div className="text-sm text-gray-400">
+              {new Date(
+                report.createdAt
+              ).toLocaleDateString()}
+            </div>
+          </div>
         ))}
       </div>
     </div>
