@@ -1,9 +1,54 @@
 import { prisma } from "../../../src/lib/db/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../../src/lib/auth";
+import { checkRateLimit } from "../../../src/lib/check-rate-limit";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    const session =
+      await getServerSession(authOptions);
+
+    if (!session?.user?.email) {
+      return Response.json(
+        {
+          error: "Unauthorized",
+        },
+        {
+          status: 401,
+        }
+      );
+    }
+
+    const rateLimitResponse =
+      await checkRateLimit(request);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
+    const user =
+      await prisma.user.findUnique({
+        where: {
+          email: session.user.email,
+        },
+      });
+
+    if (!user) {
+      return Response.json(
+        {
+          error: "User not found",
+        },
+        {
+          status: 404,
+        }
+      );
+    }
+
     const watchlist =
       await prisma.watchlist.findMany({
+        where: {
+          userId: user.id,
+        },
         orderBy: {
           createdAt: "desc",
         },
@@ -28,6 +73,38 @@ export async function POST(
   request: Request
 ) {
   try {
+    const session =
+      await getServerSession(authOptions);
+
+    if (!session?.user?.email) {
+      return Response.json(
+        {
+          error: "Unauthorized",
+        },
+        {
+          status: 401,
+        }
+      );
+    }
+
+    const user =
+      await prisma.user.findUnique({
+        where: {
+          email: session.user.email,
+        },
+      });
+
+    if (!user) {
+      return Response.json(
+        {
+          error: "User not found",
+        },
+        {
+          status: 404,
+        }
+      );
+    }
+
     const body = await request.json();
 
     const symbol = body.symbol
@@ -44,20 +121,6 @@ export async function POST(
         },
         {
           status: 400,
-        }
-      );
-    }
-
-    const user =
-      await prisma.user.findFirst();
-
-    if (!user) {
-      return Response.json(
-        {
-          error: "No user found",
-        },
-        {
-          status: 404,
         }
       );
     }

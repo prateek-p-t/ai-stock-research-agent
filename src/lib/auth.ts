@@ -1,13 +1,16 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "./db/prisma";
 import bcrypt from "bcryptjs";
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 
-const prisma = new PrismaClient();
-
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
+    maxAge: 60 * 60 * 24, // 1 day
+  },
+
+  jwt: {
+    maxAge: 60 * 60 * 24,
   },
 
   providers: [
@@ -34,15 +37,18 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            password: true,
-          },
-        });
+        const user =
+          await prisma.user.findUnique({
+            where: {
+              email: credentials.email,
+            },
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              password: true,
+            },
+          });
 
         if (!user) {
           return null;
@@ -68,6 +74,23 @@ export const authOptions: NextAuthOptions = {
   ],
 
   secret: process.env.NEXTAUTH_SECRET,
+
+  cookies: {
+    sessionToken: {
+      name:
+        process.env.NODE_ENV === "production"
+          ? "__Secure-next-auth.session-token"
+          : "next-auth.session-token",
+
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure:
+          process.env.NODE_ENV === "production",
+      },
+    },
+  },
 
   pages: {
     signIn: "/login",

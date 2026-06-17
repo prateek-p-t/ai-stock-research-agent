@@ -1,38 +1,57 @@
 import { prisma } from "../../../../src/lib/db/prisma";
 import { LoginSchema } from "../../../../src/lib/validators/auth";
+import { checkRateLimit } from "../../../../src/lib/check-rate-limit";
+
 import bcrypt from "bcryptjs";
 
 export async function POST(request: Request) {
   try {
+    const rateLimitResponse =
+      await checkRateLimit(request);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
     const body = await request.json();
 
-    const parsed = LoginSchema.safeParse(body);
+    const parsed =
+      LoginSchema.safeParse(body);
 
     if (!parsed.success) {
       return Response.json(
-        { error: "Invalid input" },
-        { status: 400 }
+        {
+          error: "Invalid input",
+        },
+        {
+          status: 400,
+        }
       );
     }
 
-    const { email, password } = parsed.data;
+    const { email, password } =
+      parsed.data;
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-      // include the password field so we can verify credentials
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        password: true,
-        createdAt: true,
-      },
-    });
+    const user =
+      await prisma.user.findUnique({
+        where: { email },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          password: true,
+        },
+      });
 
     if (!user) {
       return Response.json(
-        { error: "Invalid credentials" },
-        { status: 401 }
+        {
+          error:
+            "Invalid credentials",
+        },
+        {
+          status: 401,
+        }
       );
     }
 
@@ -44,8 +63,13 @@ export async function POST(request: Request) {
 
     if (!validPassword) {
       return Response.json(
-        { error: "Invalid credentials" },
-        { status: 401 }
+        {
+          error:
+            "Invalid credentials",
+        },
+        {
+          status: 401,
+        }
       );
     }
 
@@ -61,8 +85,12 @@ export async function POST(request: Request) {
     console.error(error);
 
     return Response.json(
-      { error: "Login failed" },
-      { status: 500 }
+      {
+        error: "Login failed",
+      },
+      {
+        status: 500,
+      }
     );
   }
 }

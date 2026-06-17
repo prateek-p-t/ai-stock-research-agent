@@ -1,36 +1,40 @@
 "use client";
 
+import { signIn } from "next-auth/react";
 import { useState } from "react";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] =
+    useState("");
+
+  const [password, setPassword] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(false);
 
   async function login() {
-    const response = await fetch(
-      "/api/auth/login",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type":
-            "application/json",
-        },
-        body: JSON.stringify({
+    try {
+      setLoading(true);
+
+      const result = await signIn(
+        "credentials",
+        {
           email,
           password,
-        }),
+          redirect: false,
+        }
+      );
+
+      if (result?.error) {
+        alert("Invalid credentials");
+        return;
       }
-    );
 
-    const data =
-      await response.json();
-
-    if (data.success) {
-      alert("Login Successful");
       window.location.href =
         "/dashboard";
-    } else {
-      alert(data.error);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -62,9 +66,12 @@ export default function LoginPage() {
 
         <button
           onClick={login}
+          disabled={loading}
           className="bg-blue-500 px-4 py-2 rounded w-full"
         >
-          Login
+          {loading
+            ? "Logging in..."
+            : "Login"}
         </button>
       </div>
     </main>

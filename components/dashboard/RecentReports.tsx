@@ -1,10 +1,34 @@
 import { prisma } from "../../src/lib/db/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../src/lib/auth";
+
 import Link from "next/link";
 import DeleteReportButton from "../DeleteReportButton";
 
 export default async function RecentReports() {
+  const session =
+    await getServerSession(authOptions);
+
+  if (!session?.user?.email) {
+    return null;
+  }
+
+  const user =
+    await prisma.user.findUnique({
+      where: {
+        email: session.user.email,
+      },
+    });
+
+  if (!user) {
+    return null;
+  }
+
   const reports =
     await prisma.report.findMany({
+      where: {
+        userId: user.id,
+      },
       orderBy: {
         createdAt: "desc",
       },
@@ -44,19 +68,17 @@ export default async function RecentReports() {
               </p>
 
               <div className="flex gap-4 mt-3">
-  <Link
-    href={`/dashboard/reports/${report.id}`}
-    className="text-blue-500"
-  >
-    View Report
-  </Link>
+                <Link
+                  href={`/dashboard/reports/${report.id}`}
+                  className="text-blue-500"
+                >
+                  View Report
+                </Link>
 
-  <DeleteReportButton
-    id={report.id}
-  />
-</div>
-
-              <DeleteReportButton id={report.id} />
+                <DeleteReportButton
+                  id={report.id}
+                />
+              </div>
             </div>
           ))}
         </div>

@@ -1,10 +1,34 @@
 import { prisma } from "../../src/lib/db/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../src/lib/auth";
+
 import AddWatchlist from "../AddWatchlist";
 import DeleteWatchlistButton from "../DeleteWatchlistButton";
 
 export default async function WatchlistWidget() {
+  const session =
+    await getServerSession(authOptions);
+
+  if (!session?.user?.email) {
+    return null;
+  }
+
+  const user =
+    await prisma.user.findUnique({
+      where: {
+        email: session.user.email,
+      },
+    });
+
+  if (!user) {
+    return null;
+  }
+
   const stocks =
     await prisma.watchlist.findMany({
+      where: {
+        userId: user.id,
+      },
       orderBy: {
         createdAt: "desc",
       },
@@ -28,18 +52,18 @@ export default async function WatchlistWidget() {
               className="flex justify-between border-b pb-2"
             >
               <div>
-  <div className="font-semibold">
-    {stock.symbol}
-  </div>
+                <div className="font-semibold">
+                  {stock.symbol}
+                </div>
 
-  <div className="text-xs text-gray-400">
-    Added to watchlist
-  </div>
-</div>
+                <div className="text-xs text-gray-400">
+                  Added to watchlist
+                </div>
+              </div>
 
               <DeleteWatchlistButton
-  id={stock.id}
-/>
+                id={stock.id}
+              />
             </div>
           ))}
         </div>

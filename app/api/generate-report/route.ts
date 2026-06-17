@@ -1,6 +1,10 @@
 import { prisma } from "../../../src/lib/db/prisma";
 import { StockSchema } from "../../../src/lib/validators/stock";
 import { GoogleGenAI } from "@google/genai";
+import { checkRateLimit } from "../../../src/lib/check-rate-limit";
+
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../../src/lib/auth";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY!,
@@ -8,6 +12,45 @@ const ai = new GoogleGenAI({
 
 export async function POST(request: Request) {
   try {
+    const session =
+      await getServerSession(authOptions);
+
+    if (!session?.user?.email) {
+      return Response.json(
+        {
+          error: "Unauthorized",
+        },
+        {
+          status: 401,
+        }
+      );
+    }
+
+    const rateLimitResponse =
+      await checkRateLimit(request);
+
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
+    const user =
+      await prisma.user.findUnique({
+        where: {
+          email: session.user.email,
+        },
+      });
+
+    if (!user) {
+      return Response.json(
+        {
+          error: "User not found",
+        },
+        {
+          status: 404,
+        }
+      );
+    }
+
     const body = await request.json();
 
     const parsed = StockSchema.safeParse({
@@ -29,25 +72,11 @@ export async function POST(request: Request) {
 
     const symbol = parsed.data.symbol;
 
-    const existingUser =
-      await prisma.user.findFirst();
-
-    if (!existingUser) {
-      return Response.json(
-        {
-          error: "No user found",
-        },
-        {
-          status: 404,
-        }
-      );
-    }
-
     const existingReport =
       await prisma.report.findFirst({
         where: {
           symbol,
-          userId: existingUser.id,
+          userId: user.id,
         },
         orderBy: {
           createdAt: "desc",
@@ -98,7 +127,7 @@ Keep it concise and professional.
         data: {
           symbol,
           summary: reportText,
-          userId: existingUser.id,
+          userId: user.id,
         },
       });
 

@@ -1,4 +1,7 @@
 import { prisma } from "../../../../src/lib/db/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../../../src/lib/auth";
+import { redirect } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 
 export default async function ReportPage({
@@ -6,18 +9,46 @@ export default async function ReportPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const session =
+    await getServerSession(authOptions);
+
+  if (!session?.user?.email) {
+    redirect("/login");
+  }
+
+  const user =
+    await prisma.user.findUnique({
+      where: {
+        email: session.user.email,
+      },
+    });
+
+  if (!user) {
+    redirect("/login");
+  }
+
   const { id } = await params;
 
-  const report = await prisma.report.findUnique({
-    where: {
-      id,
-    },
-  });
+  const report =
+    await prisma.report.findUnique({
+      where: {
+        id,
+      },
+    });
 
   if (!report) {
     return (
       <div className="p-8">
         Report not found
+      </div>
+    );
+  }
+
+  // Ownership check
+  if (report.userId !== user.id) {
+    return (
+      <div className="p-8">
+        Access denied
       </div>
     );
   }
