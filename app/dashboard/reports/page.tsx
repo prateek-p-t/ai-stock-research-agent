@@ -1,15 +1,37 @@
+import { prisma } from "../../../src/lib/db/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../../../src/lib/auth";
+import { redirect } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 
-async function getReports() {
-  const res = await fetch("http://localhost:3000/api/reports", {
-    cache: "no-store",
-  });
-
-  return res.json();
-}
-
 export default async function ReportsPage() {
-  const reports = await getReports();
+  const session =
+    await getServerSession(authOptions);
+
+  if (!session?.user?.email) {
+    redirect("/login");
+  }
+
+  const user =
+    await prisma.user.findUnique({
+      where: {
+        email: session.user.email,
+      },
+    });
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  const reports =
+    await prisma.report.findMany({
+      where: {
+        userId: user.id,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
 
   return (
     <div className="p-8">
@@ -18,13 +40,7 @@ export default async function ReportsPage() {
       </h1>
 
       <div className="space-y-6">
-        {reports.map((report: {
-    id: string;
-    symbol: string;
-    summary: string;
-    createdAt: string;
-        }
-        ) => (
+        {reports.map((report) => (
           <div
             key={report.id}
             className="border rounded-lg p-6"
@@ -40,10 +56,10 @@ export default async function ReportsPage() {
             </p>
 
             <div className="prose prose-invert max-w-none">
-  <ReactMarkdown>
-    {report.summary}
-  </ReactMarkdown>
-</div>
+              <ReactMarkdown>
+                {report.summary}
+              </ReactMarkdown>
+            </div>
           </div>
         ))}
       </div>

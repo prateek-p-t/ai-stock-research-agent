@@ -66,11 +66,9 @@ export default async function ReportPage({
           ).toLocaleString()}
         </div>
 
-        <div className="prose prose-invert max-w-none">
-          <ReactMarkdown>
-            {report.summary}
-          </ReactMarkdown>
-        </div>
+        <div className="border rounded p-4 whitespace-pre-wrap">
+  {report.summary}
+</div>
       </div>
     </div>
   );

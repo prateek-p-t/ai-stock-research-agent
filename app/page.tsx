@@ -1,38 +1,30 @@
-import Link from "next/link";
+import Navbar from "../components/landing/Navbar";
+import Hero from "../components/landing/Hero";
+import DashboardPreview from "../components/landing/DashboardPreview";
+import Features from "../components/landing/Features";
+import HowItWorks from "@/components/landing/HowItWorks";
+import Testimonials from "@/components/landing/Testimonials";
+import CTA from "@/components/landing/CTA";
+import Footer from "@/components/landing/Footer";
 
-export default function Home() {
+export default async function HomePage() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-6">
-      <h1 className="text-6xl font-bold">
-        AI Stock Research Agent
-      </h1>
+    <main className="bg-gradient-to-b from-black via-zinc-950 to-black text-white min-h-screen">
+      <Navbar />
 
-      <p className="text-xl text-gray-400">
-        AI-powered stock analysis platform
-      </p>
+      <Hero />
 
-      <div className="flex gap-4">
-        <Link
-          href="/login"
-          className="bg-blue-500 px-6 py-3 rounded"
-        >
-          Login
-        </Link>
+      <DashboardPreview />
 
-        <Link
-          href="/register"
-          className="bg-green-500 px-6 py-3 rounded"
-        >
-          Register
-        </Link>
+      <Features />
 
-        <Link
-          href="/dashboard"
-          className="bg-purple-500 px-6 py-3 rounded"
-        >
-          Dashboard
-        </Link>
-      </div>
+      <HowItWorks />
+
+      <Testimonials />
+
+      <CTA />
+
+      <Footer />
     </main>
   );
 }
